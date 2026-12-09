@@ -106,27 +106,59 @@ node -v           # v20.19+ 권장
 claude --version  # Claude Code 정상 설치 확인
 ```
 
-### 0.3 실습 프로젝트 폴더 생성
+### 0.3 실습 가이드 저장소 받기 & 프로젝트 폴더 생성
+
+먼저 수업 자료가 담긴 저장소를 클론(또는 ZIP 다운로드)한 뒤, Next.js 프로젝트를 만들 폴더를 준비합니다.
 
 ```bash
-# macOS / Linux
+# 1. 수업 자료 저장소 클론 (샘플 CSV 및 가이드 포함)
+git clone https://github.com/SurvivalCodingCampus/review-chatbot.git ~/dev/review-chatbot-docs
+
+# 2. 실습용 빈 프로젝트 폴더 생성 및 이동 (macOS / Linux)
 mkdir -p ~/dev/review-chatbot
 cd ~/dev/review-chatbot
+```
 
+```powershell
 # Windows (PowerShell)
+git clone https://github.com/SurvivalCodingCampus/review-chatbot.git $HOME\dev\review-chatbot-docs
 New-Item -ItemType Directory -Force -Path $HOME\dev\review-chatbot
 Set-Location $HOME\dev\review-chatbot
 ```
 
 ---
 
-## 1단계: 프로젝트 초기화, `CLAUDE.md` 세팅 & Next.js 생성
+## 1단계: Next.js 프로젝트 생성 & `CLAUDE.md` 세팅
 
-복잡한 명세서 작성 없이 바로 달리기 전에, AI가 **엉뚱한 라이브러리(401 에러 유발)를 쓰지 않도록 최소한의 가드레일(`CLAUDE.md`)**만 프로젝트 루트에 깔아둡니다.
+> [!TIP]
+> **`create-next-app`을 먼저 실행하세요.** 빈 폴더가 아닌 상태에서 `npx create-next-app`을 돌리면 기존 파일(`CLAUDE.md` 등)과 충돌해 거부될 수 있습니다.
 
-### 1.1 `CLAUDE.md` 생성 (Mock-First & 금지 사항 주입)
+### 1.1 Claude Code 실행 및 Next.js 프로젝트 생성
 
-프로젝트 루트(`~/dev/review-chatbot/CLAUDE.md`)에 아래 내용을 **그대로 복사해서** 파일을 만듭니다.
+터미널에서 `claude`를 실행합니다.
+
+```bash
+claude
+```
+
+Claude Code 대화창에 아래 프롬프트를 입력하여 Next.js 프로젝트 스캐폴딩을 진행합니다.
+
+> 💬 **Claude Code 프롬프트 1-1 (스캐폴딩)**
+>
+> ```text
+> 현재 디렉토리에 Next.js 16 최신 프로젝트를 생성해줘.
+> - App Router 사용
+> - TypeScript 사용
+> - Tailwind CSS 사용
+> - ESLint 사용
+> - src/ 디렉토리 구조 사용
+> - import alias: @/*
+> 패키지 매니저는 npm을 사용해줘.
+> ```
+
+### 1.2 `CLAUDE.md` 생성 (Mock-First & 금지 사항 주입)
+
+프로젝트 생성이 끝나면, AI가 **엉뚱한 라이브러리(401 에러 유발)를 쓰지 않도록 최소한의 가드레일(`CLAUDE.md`)**을 프로젝트 루트(`~/dev/review-chatbot/CLAUDE.md`)에 아래 내용 그대로 복사해 만듭니다.
 
 ```markdown
 # Review Chatbot Guidelines
@@ -177,32 +209,8 @@ Next.js 16 (App Router) 기반의 쇼핑 리뷰 분석 RAG(Retrieval-Augmented G
 > [!IMPORTANT]
 > **「🚫 절대 금지 사항」 섹션을 지우지 마세요.**
 > 이 규칙이 없으면 AI가 인터넷에 흔한 일반적인 LangChain RAG 예제를 따라 `PineconeStore` + `OpenAIEmbeddings` 조합으로 코드를 작성하며, 임베딩용 API 키가 없어 **401 에러로 실습이 멈춥니다.**
-
----
-
-### 1.2 Claude Code 실행 및 Next.js 프로젝트 생성
-
-터미널에서 `claude`를 실행합니다.
-
-```bash
-claude
-```
-
-Claude Code 대화창에 아래 프롬프트를 입력하여 Next.js 프로젝트 스캐폴딩을 진행합니다.
-
-> 💬 **Claude Code 프롬프트 1-1 (스캐폴딩)**
 >
-> ```text
-> 현재 디렉토리에 Next.js 16 최신 프로젝트를 생성해줘.
-> - App Router 사용
-> - TypeScript 사용
-> - Tailwind CSS 사용
-> - ESLint 사용
-> - src/ 디렉토리 구조 사용
-> - import alias: @/*
-> 패키지 매니저는 npm을 사용하고, 설치가 완료되면 CLAUDE.md 규칙을 확인해줘.
-> (기존 CLAUDE.md가 덮어써지지 않도록 주의해줘.)
-> ```
+> `CLAUDE.md`를 저장한 뒤 Claude Code에서 `/init` 대신 *"CLAUDE.md 규칙을 읽고 확인해줘"*라고 한 번 지시하면 이후 프롬프트에 규칙이 안정적으로 반영됩니다.
 
 ### 1.3 기본 UI 레이아웃 바로 구현하기
 
@@ -238,11 +246,17 @@ Claude Code 대화창에 아래 프롬프트를 입력하여 Next.js 프로젝�
 
 ### 2.1 샘플 리뷰 데이터 배치 및 `.env.local` 최소 설정
 
-1. 배포 자료의 **`samples/review.csv`(리뷰 100건)** 를 프로젝트 루트의 `samples/` 폴더에 복사합니다.
+1. 0.3단계에서 받은 저장소의 **`docs/samples/review.csv`(리뷰 100건)** 를 현재 프로젝트 루트의 `samples/` 폴더에 복사합니다.
 
 ```bash
-# macOS / Linux (배포 자료 경로는 각자 환경에 맞게 수정)
-mkdir -p samples && cp ~/Downloads/review-chatbot-sdd/samples/review.csv samples/
+# macOS / Linux
+mkdir -p samples && cp ~/dev/review-chatbot-docs/docs/samples/review.csv samples/
+```
+
+```powershell
+# Windows (PowerShell)
+New-Item -ItemType Directory -Force -Path samples
+Copy-Item $HOME\dev\review-chatbot-docs\docs\samples\review.csv samples\review.csv
 ```
 
 <details>
@@ -521,6 +535,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=sb_publishable_xxxxxxxxxxxx
 
 1. 개발 서버를 재시작(`npm run dev`)한 뒤 좌측 상단 배지가 **"실데이터 모드"**로 바뀌었는지 확인합니다.
 2. **[샘플 데이터 인덱싱]** 버튼 클릭 ➡️ Pinecone과 Supabase에 100건 적재 완료 확인!
+   - 💡 *팁*: Pinecone 통합 임베딩 인덱싱은 완료 메시지 직후에도 서버 반영까지 **1~3초** 정도 걸릴 수 있으므로, 잠깐 기다린 뒤 질문을 입력하면 첫 검색부터 정확하게 나옵니다.
 3. **의미 검색 질문 테스트**:
    - `운동할 때 러닝머신 뛰면서 써도 귀에서 잘 안 빠지나요?`
    - `출퇴근길 지하철에서 옆 사람 소음이나 바람 소리는 잘 잡아주나요?`
@@ -543,8 +558,8 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=sb_publishable_xxxxxxxxxxxx
 > 4. assistant 메시지의 sources 컬럼에 참고 리뷰 5건이 JSON 배열로 들어있는지
 >    (각 항목에 id, title, author, rating, score가 모두 있는지)
 >
-> 확인 방법은 네가 판단해서 진행하고, 결과를 표로 정리해서 보여줘.
-> .env.local에 Supabase 접속 정보가 있어.
+> 확인 방법은 Node.js(@supabase/supabase-js) 또는 REST API 호출로 진행하고, 결과를 표로 정리해서 보여줘.
+> .env.local에 Supabase URL과 공개 키가 있어.
 > ```
 
 #### 기대 결과 (예시)
