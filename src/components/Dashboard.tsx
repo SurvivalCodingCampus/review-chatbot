@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { askQuestion, indexSampleData } from "@/lib/api";
 import type { ChatMessage, DataMode, IndexStatus } from "@/lib/types";
 import ChatInput from "./ChatInput";
@@ -22,6 +22,7 @@ export default function Dashboard({ mode }: { mode: DataMode }) {
   const [indexStatus, setIndexStatus] = useState<IndexStatus>("idle");
   const [indexedCount, setIndexedCount] = useState<number | null>(null);
   const [indexError, setIndexError] = useState<string | null>(null);
+  const chatIdRef = useRef<string | null>(null);
 
   // 최근 질문: 최신순, 중복 제거
   const history = Array.from(
@@ -34,7 +35,7 @@ export default function Dashboard({ mode }: { mode: DataMode }) {
     const res = await indexSampleData();
     if (res.success) {
       setIndexStatus("done");
-      setIndexedCount(res.data?.count ?? null);
+      setIndexedCount(res.data?.indexed ?? null);
     } else {
       setIndexStatus("error");
       setIndexError(res.error ?? "인덱싱에 실패했습니다.");
@@ -49,7 +50,8 @@ export default function Dashboard({ mode }: { mode: DataMode }) {
     ]);
     setIsLoading(true);
 
-    const res = await askQuestion(question);
+    chatIdRef.current ??= createId();
+    const res = await askQuestion({ query: question, chatId: chatIdRef.current });
     setMessages((prev) => [
       ...prev,
       res.success

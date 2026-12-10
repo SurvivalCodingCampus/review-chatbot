@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, FileText, Star, User } from "lucide-react";
+import { Calendar, ChevronDown, FileText, Star, User } from "lucide-react";
 import type { SourceReview } from "@/lib/types";
 
 function Stars({ rating }: { rating: number }) {
@@ -30,7 +30,7 @@ function ReviewCard({ review }: { review: SourceReview }) {
       >
         <Stars rating={review.rating} />
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-800">{review.title}</span>
-        {typeof review.score === "number" && (
+        {Number.isFinite(review.score) && (
           <span className="shrink-0 rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700">
             유사도 {(review.score * 100).toFixed(0)}%
           </span>
@@ -40,9 +40,15 @@ function ReviewCard({ review }: { review: SourceReview }) {
       {open && (
         <div className="border-t border-zinc-100 px-3 py-2.5">
           <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-700">{review.content}</p>
-          <p className="mt-2 flex items-center gap-1 text-xs text-zinc-400">
-            <User className="h-3 w-3" />
-            {review.author}
+          <p className="mt-2 flex items-center gap-3 text-xs text-zinc-400">
+            <span className="inline-flex items-center gap-1">
+              <User className="h-3 w-3" />
+              {review.author}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Calendar className="h-3 w-3" />
+              {review.date}
+            </span>
           </p>
         </div>
       )}
