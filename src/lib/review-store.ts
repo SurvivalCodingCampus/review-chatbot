@@ -38,7 +38,7 @@ type MockState = {
 const globalForStore = globalThis as typeof globalThis & { __mockReviewStore?: MockState };
 const state: MockState = (globalForStore.__mockReviewStore ??= { reviews: null, messages: [] });
 
-async function loadReviewsFromCsv(): Promise<Review[]> {
+export async function loadReviewsFromCsv(): Promise<Review[]> {
   const csv = await readFile(CSV_PATH, "utf-8");
   const { data, errors } = Papa.parse<string[]>(csv.replace(/^\uFEFF/, ""), { skipEmptyLines: true });
   if (errors.length > 0) {

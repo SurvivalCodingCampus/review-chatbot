@@ -11,6 +11,8 @@
   "dependencies": {
     "@langchain/anthropic": "^1.6.8",
     "@langchain/core": "^1.5.4",
+    "@pinecone-database/pinecone": "^9.2.0",
+    "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.89.0",
     "next": "16.5.1",
     "papaparse": "^5.7.1",
