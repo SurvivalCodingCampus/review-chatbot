@@ -1,9 +1,27 @@
 import { NextResponse } from "next/server";
+import { generateMockAnswer } from "@/lib/mock-answer";
 import { generateAnswer } from "@/lib/rag-chain";
 import { getDataMode, saveMessage, searchReviews } from "@/lib/repository";
-import type { ChatRequest, ChatResponse } from "@/lib/types";
+import type { ChatRequest, ChatResponse, SourceReview } from "@/lib/types";
 
 const TOP_K = 5;
+
+/**
+ * Claude로 답변을 생성하고, 키가 없거나 호출이 실패하면 검색된 리뷰 기반 Mock 답변으로 대체한다.
+ * ANTHROPIC_API_KEY가 정상화되면 별도 수정 없이 실제 LLM 답변으로 전환된다.
+ */
+async function answerWithFallback(query: string, sources: SourceReview[]): Promise<string> {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    console.warn("[api/chat] ANTHROPIC_API_KEY 미설정 — Mock 답변으로 응답합니다.");
+    return generateMockAnswer(query, sources);
+  }
+  try {
+    return await generateAnswer(query, sources);
+  } catch (error) {
+    console.warn("[api/chat] Claude 호출 실패 — Mock 답변으로 대체합니다.", error);
+    return generateMockAnswer(query, sources);
+  }
+}
 
 export async function POST(request: Request) {
   const mode = getDataMode();
@@ -27,18 +45,11 @@ export async function POST(request: Request) {
   }
   const chatId = typeof body.chatId === "string" && body.chatId ? body.chatId : "default";
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json<ChatResponse>(
-      { success: false, mode, error: "ANTHROPIC_API_KEY 환경변수가 설정되지 않았습니다." },
-      { status: 500 },
-    );
-  }
-
   try {
     const sources = await searchReviews(query, TOP_K);
     await saveMessage({ chatId, role: "user", content: query });
 
-    const answer = await generateAnswer(query, sources);
+    const answer = await answerWithFallback(query, sources);
     await saveMessage({ chatId, role: "assistant", content: answer, sources });
 
     return NextResponse.json<ChatResponse>({ success: true, mode, answer, sources });
