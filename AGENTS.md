@@ -7,13 +7,14 @@ Next.js 16 (App Router) 기반의 쇼핑 리뷰 분석 RAG(Retrieval-Augmented G
 ## Tech Stack & Architecture
 - **Framework**: Next.js 16 (App Router), React 19, TypeScript
 - **Styling**: Tailwind CSS, Lucide React
-- **Generation**: LangChain.js (`@langchain/core`, `@langchain/anthropic`) — 프롬프트 조립 및 답변 생성 전용
+- **Generation**: LangChain.js (`@langchain/core`, `@langchain/openai`, `@langchain/anthropic`) — 프롬프트 조립 및 답변 생성 전용
 - **Data & Retrieval Strategy (`USE_MOCK` 환경변수 분기)**:
   - **Mock Mode (`process.env.USE_MOCK !== 'false'`)**: 로컬 `samples/review.csv`를 파싱하여 키워드/토큰 매칭 점수로 상위 5건을 검색하고, 대화 히스토리는 서버 인메모리 배열에 저장 (외부 DB 가입 없이 즉시 동작)
   - **Real Mode (`process.env.USE_MOCK === 'false'`)**:
     - **Vector DB**: `@pinecone-database/pinecone` SDK 직접 호출 (`review-chatbot` 통합 임베딩 인덱스: `llama-text-embed-v2`, 1024 dim, cosine)
     - **Database**: Supabase PostgreSQL (`reviews`, `messages` tables)
-- **LLM**: Anthropic `claude-haiku-4-5` (주최측 제공 API Key 사용)
+- **LLM**: Moonshot Kimi `kimi-k2.6` (기본, `MOONSHOT_API_KEY` 설정 시) — OpenAI 호환 엔드포인트 `https://api.moonshot.ai/v1` + `ChatOpenAI`
+  - `MOONSHOT_API_KEY`가 없으면 Anthropic `claude-haiku-4-5`(`ANTHROPIC_API_KEY`)를 사용하고, 둘 다 없거나 호출 실패 시 검색 리뷰 기반 Mock 답변으로 대체
 
 ## 🚫 절대 금지 사항 (Hard Constraints)
 1. **`@langchain/pinecone`의 `PineconeStore`를 사용하지 않는다.**
@@ -23,7 +24,8 @@ Next.js 16 (App Router) 기반의 쇼핑 리뷰 분석 RAG(Retrieval-Augmented G
 3. 실제 Pinecone 연동 단계(4단계)에서 벡터 적재는 반드시 `namespace.upsertRecords()`, 검색은 반드시 `namespace.searchRecords()`를 사용한다.
    - 적재 레코드 형태: `{ _id, text, rating, author, title, content }` (`text`가 임베딩 대상 필드)
    - 검색 결과: `res.result.hits[]` → 각 hit의 `_id` / `_score` / `fields`
-4. 모델 ID는 `claude-haiku-4-5`를 사용한다. 날짜 suffix를 붙이지 않는다.
+4. 기본 LLM은 Kimi `kimi-k2.6`이며 Moonshot의 **OpenAI 호환** 엔드포인트로 호출한다. (Moonshot의 Anthropic 호환 엔드포인트 `/anthropic`은 K3 계열만 지원하므로 K2.6에 사용하지 않는다.)
+   Claude를 사용할 경우 모델 ID는 `claude-haiku-4-5`를 사용하며 날짜 suffix를 붙이지 않는다.
 
 ## Development Workflow & Rules
 1. **Mock-First & Clean Boundary**:

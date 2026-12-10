@@ -1,7 +1,9 @@
 
 import { ChatAnthropic } from "@langchain/anthropic";
+import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { StringOutputParser } from "@langchain/core/output_parsers";
 import { ChatPromptTemplate } from "@langchain/core/prompts";
+import { ChatOpenAI } from "@langchain/openai";
 import type { SourceReview } from "./types";
 
 const SYSTEM_PROMPT = `당신은 전자제품 쇼핑몰의 전문 리뷰 분석가입니다.
@@ -23,13 +25,34 @@ export function buildContext(reviews: SourceReview[]): string {
     .join("\n");
 }
 
-function createRagChain() {
-  const model = new ChatAnthropic({
+const MAX_TOKENS = 2048;
+
+/** 사용할 LLM 제공자. MOONSHOT_API_KEY가 있으면 Kimi, 없으면 Anthropic Claude */
+export function getLlmProvider(): "kimi" | "anthropic" | null {
+  if (process.env.MOONSHOT_API_KEY) return "kimi";
+  if (process.env.ANTHROPIC_API_KEY) return "anthropic";
+  return null;
+}
+
+function createChatModel(): BaseChatModel {
+  if (getLlmProvider() === "kimi") {
+    // kimi-k2.6은 Moonshot의 OpenAI 호환 엔드포인트에서만 제공된다 (Anthropic 호환 엔드포인트는 K3 계열 전용).
+    return new ChatOpenAI({
+      model: process.env.KIMI_MODEL ?? "kimi-k2.6",
+      apiKey: process.env.MOONSHOT_API_KEY,
+      configuration: { baseURL: process.env.MOONSHOT_BASE_URL ?? "https://api.moonshot.ai/v1" },
+      maxTokens: MAX_TOKENS,
+    });
+  }
+  return new ChatAnthropic({
     model: "claude-haiku-4-5",
     apiKey: process.env.ANTHROPIC_API_KEY,
-    maxTokens: 2048,
+    maxTokens: MAX_TOKENS,
   });
-  return prompt.pipe(model).pipe(new StringOutputParser());
+}
+
+function createRagChain() {
+  return prompt.pipe(createChatModel()).pipe(new StringOutputParser());
 }
 
 let chain: ReturnType<typeof createRagChain> | null = null;
